@@ -1,0 +1,10 @@
+# Số liệu thật không đưa lên GitHub
+du-lieu/
+sao-luu/
+*.db
+*.db-*
+*.xlsx
+*.zip
+# Bản dựng
+/qlda
+*.exe
