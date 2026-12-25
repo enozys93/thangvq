@@ -127,7 +127,7 @@ async function napExcel() {
     nhac('Đang đọc tệp…');
     try {
       const k = await goi('POST', '/api/nap-excel', f, true);
-      const ds = (tieu, x, cot) => x.length > 0 && h('details', { open: x.length < 30, style: { marginTop: '10px' } }, h('summary', { class: 'dam' }, `${tieu} (${so(x.length)})`), h('table', null, h('tbody', null, x.slice(0, 300).map(d => h('tr', null, h('td', { class: 'mo nho' }, d.noi), h('td', null, d.cot), h('td', { class: 'dai' }, cot ? [d.cu || '(trống)', ' → ', h('b', null, d.moi)] : d.moi))))));
+      const ds = (tieu, x, cot) => x.length > 0 && h('details', { open: x.length < 30, style: { marginTop: '10px' } }, h('summary', { class: 'dam' }, `${tieu} (${so(x.length)})`), h('table', null, h('tbody', null, x.slice(0, 300).map(d => h('tr', null, h('td', { class: 'mo nho' }, d.noi), h('td', null, d.cot), h('td', { class: 'dai' }, cot && (d.cu || d.moi) ? [d.cu || '(trống)', ' → ', h('b', null, d.moi)] : d.moi))))));
       const coDoi = k.them.length + k.sua.length;
       const than = [h('p', null, k.loi.length ? 'Tệp có lỗi, sửa trong Excel rồi nạp lại. Chưa có gì được ghi.' : coDoi ? 'Chưa ghi gì. Kiểm tra rồi bấm Ghi vào chương trình.' : 'Tệp giống hệt số liệu đang có, không có gì để ghi.'), ds('Lỗi', k.loi), ds('Sửa', k.sua, true), ds('Thêm mới', k.them), ds('Bỏ qua', k.bo_qua, true)];
       if (await hopThoai('Nạp ' + f.name, than, k.loi.length || !coDoi ? [['Đóng', false]] : [['Không ghi', false], ['Ghi vào chương trình', true, 'chinh']], { hep: false })) {

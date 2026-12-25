@@ -70,6 +70,15 @@ Khôi phục: dừng chương trình, xoá `qlda.db-wal` và `qlda.db-shm` nếu
 
 Chương trình chỉ nhận kết nối từ địa chỉ nội bộ (10.x, 172.16–31.x, 192.168.x và địa chỉ cục bộ của máy). **Không mở cổng này ra Internet** (NAT, port forwarding, tunnel), vì không có đăng nhập. Muốn giới hạn hẹp hơn thì dùng `-mang`.
 
+## Nạp số liệu IMS
+
+Nút **Nạp Excel** nhận cả tệp số liệu đọc từ IMS, có các trang `1_DuAn`, `2_VonBoTri_T…` và nếu có `3_VonXacNhan`, `4b_…`, `GhepMa`. Khoá nối là mã dự án. Chương trình cho xem trước, ghi, và hoàn tác được cả lần nạp.
+
+- Lấy tổng mức đầu tư (gồm VAT), ngày bắt đầu, ngày quyết định đầu tư, hạn PAC, vốn phân bổ, vốn được giao và giá trị hoàn thành.
+- Tiền được đưa về đúng tổng của IMS bằng phần chênh lệch, ghi vào đợt điều chỉnh chưa có số văn bản. Đợt đã có số văn bản không bị sửa. Nạp lại cùng tệp không đổi gì.
+- Giá trị hoàn thành trên IMS là số luỹ kế, nên phần tăng thêm ghi vào tháng của tệp.
+- Mã chưa có thì bỏ qua và báo. Trang `GhepMa` dùng để đổi mã tạm sang mã IMS và thêm dự án mới.
+
 ## Lên bản mới
 
 Từ bản 1.2: trên máy đang chạy chương trình, mở `http://localhost:8080`, vào **Cài đặt → Cập nhật chương trình** và chọn tệp zip cập nhật. Chương trình kiểm chữ ký, chạy thử, sao lưu số liệu, thay `qlda.exe`, mở lại; các máy khác tự tải lại trang. Bản mới không chạy được thì tự khôi phục bản cũ cùng số liệu. Bản ngay trước được giữ ở `qlda-cu.exe`.

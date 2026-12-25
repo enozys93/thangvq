@@ -355,6 +355,9 @@ func (p *phien) napExcel(b []byte, kq *KetQuaNap) error {
 	if s, err := f.GetCellValue(sheetTin, "B1"); err == nil {
 		n.rev, _ = strconv.ParseInt(s, 10, 64)
 	}
+	if laTepIMS(f) {
+		return n.ims(f, hom)
+	}
 	co := false
 	for _, sh := range f.GetSheetList() {
 		if strings.TrimSpace(sh) == sheetCay {
@@ -384,7 +387,7 @@ func (p *phien) napExcel(b []byte, kq *KetQuaNap) error {
 		}
 	}
 	if !co {
-		return loiNhap("Không thấy trang nào nạp được. Cần có trang “%s” hoặc các trang chương trình đã xuất ra.", sheetCay)
+		return loiNhap("Không thấy trang nào nạp được. Cần có trang “%s” các trang chương trình đã xuất ra, hoặc tệp số liệu IMS.", sheetCay)
 	}
 	return nil
 }
@@ -452,7 +455,6 @@ func hien(c *Cot, v any) string {
 	return fmt.Sprint(v)
 }
 
-// capNhat ghi các ô khác với bản hiện có. Ô trống trong tệp nghĩa là giữ nguyên.
 // danhGiaNap: tệp Excel ghi mức đang áp dụng. Dự án để Tự động thì mức tự tính trong tệp không
 // biến thành lựa chọn tay; chỉ nhận khi người dùng ghi Tạm dừng, hoặc Hoàn thành mà chưa xong hết.
 func (n *napEx) danhGiaNap(d Dong, v string) string {
@@ -474,6 +476,7 @@ func (n *napEx) danhGiaNap(d Dong, v string) string {
 	return v
 }
 
+// capNhat ghi các ô khác với bản hiện có. Ô trống trong tệp nghĩa là giữ nguyên.
 func (n *napEx) capNhat(b *Bang, noi string, cu, moi Dong) error {
 	doi := Dong{}
 	for t, v := range moi {
