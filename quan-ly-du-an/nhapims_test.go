@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -136,5 +137,100 @@ func TestNapTepIMS(t *testing.T) {
 	b = tepIMS(t, trang)
 	if err := k.Ghi(Ai{Ten: "Thử"}, "lan-3", func(p *phien) error { return p.napExcel(b, &KetQuaNap{}) }); err == nil || !strings.Contains(err.Error(), "thiếu cột") {
 		t.Error("phải báo thiếu cột:", err)
+	}
+}
+
+func TestNapTienDoIMS(t *testing.T) {
+	for _, dai := range []bool{true, false} {
+		k := khoThu(t)
+		ct := taoThu(t, k, "chuong_trinh", Dong{"ma": "CT1", "ten": "Cáp"})
+		hm := func(da int64, ma, tt, xong string) {
+			taoThu(t, k, "hang_muc", Dong{"du_an_id": da, "ma_con": ma, "ten": ma, "trang_thai": tt, "ngay_xong": xong})
+		}
+		d1 := taoThu(t, k, "du_an", Dong{"ma": "900P260001", "ten": "A", "chuong_trinh_id": ct, "nam": int64(2026), "han_pac": "2026-06-01"})
+		hm(d1, "1.1", TTDangLam, "")
+		hm(d1, "2.1", TTXong, "2026-04-01")
+		hm(d1, "2.2", TTVuong, "")
+		hm(d1, "2.9", TTChuaRo, "")
+		hm(d1, "3.1", TTChuaRo, "")
+		d2 := taoThu(t, k, "du_an", Dong{"ma": "900P260002", "ten": "B", "chuong_trinh_id": ct, "nam": int64(2026)})
+		hm(d2, "2.1", TTXong, "2026-04-02")
+		hm(d2, "2.2", TTVuong, "")
+		d3 := taoThu(t, k, "du_an", Dong{"ma": "900P260003", "ten": "C", "chuong_trinh_id": ct, "nam": int64(2026), "han_pac": "2026-05-05"})
+
+		trang := map[string][][]any{
+			"1_DuAn":        {{"Mã dự án", "Tên dự án", "Ngày văn bản đầu tư (QĐĐT)", "Dự kiến bắt đầu", "Thực tế bắt đầu", "TMĐT trước VAT (VNĐ)", "VAT của TMĐT (VNĐ)"}},
+			"2_VonBoTri_T6": {{"tháng 6/2026"}, {"Mã dự án", "Chương trình đầu tư", "Vốn phân bổ (đồng)", "Thời điểm PAC", "Giá trị hoàn thành VTH (đồng)"}},
+			"7_TienDo_HangMuc": {{"7. Tiến độ"}, {"Mã dự án", "1.1 Chủ trương", "2.1 Mua sắm", "2.2 Thi công", "2.9 Nghiệm thu PAC", "3.1 Quyết toán", "Ngày nghiệm thu cuối"},
+				{"900P260001", TTXong, TTKhongAD, TTXong, TTXong, TTChuaLam, "05/06/2026"},
+				{"900P260002", TTXong, TTChuaLam, TTDangLam, TTKhongAD, TTKhongAD, nil},
+				{"900P260003", TTXong, TTKhongAD, TTDangLam, TTChuaLam, TTChuaLam, nil}},
+		}
+		if dai {
+			trang["7b_HangMuc"] = [][]any{{"Mã hạng mục", "Hạng mục", "Trạng thái", "Ngày hoàn thành"},
+				{"900P260001.1.1", "Chủ trương", TTXong, nil}, {"900P260001.2.1", "Mua sắm", TTKhongAD, nil}, {"900P260001.2.2", "Thi công", TTXong, "04/06/2026"},
+				{"900P260001.2.9", "Nghiệm thu PAC", TTXong, "05/06/2026"}, {"900P260001.3.1", "Quyết toán", TTChuaLam, nil},
+				{"900P260002.1.1", "Chủ trương", TTXong, nil}, {"900P260002.2.1", "Mua sắm", TTChuaLam, nil}, {"900P260002.2.2", "Thi công", TTDangLam, nil},
+				{"900P260003.1.1", "Chủ trương", TTXong, nil}, {"900P260003.2.1", "Mua sắm", TTKhongAD, nil}, {"900P260003.2.2", "Thi công", TTDangLam, nil},
+				{"900P260003.2.9", "Nghiệm thu PAC", TTChuaLam, nil}, {"900P260003.3.1", "Quyết toán", TTChuaLam, nil}}
+		}
+		b := tepIMS(t, trang)
+		nap := func(lo string) *KetQuaNap {
+			t.Helper()
+			kq := &KetQuaNap{}
+			if err := k.Ghi(Ai{Ten: "Thử"}, lo, func(p *phien) error { return p.napExcel(b, kq) }); err != nil || len(kq.Loi) > 0 {
+				t.Fatal(err, kq.Loi)
+			}
+			return kq
+		}
+		bo := chuoi(nap("lan-1").BoQua)
+		if strings.Count(bo, "không tự thêm") != 1 || strings.Count(bo, "Giữ Xong") != 1 {
+			t.Error("phải báo 1 mục không có và 1 mục giữ Xong:", bo)
+		}
+		dl, x := tinhThu(t, k, 2026)
+		co := map[string]string{}
+		for _, h := range dl["hang_muc"] {
+			co[fmt.Sprint(h.I("du_an_id"), " ", h.S("ma_con"))] = h.S("trang_thai") + " " + h.S("ngay_xong")
+			if h.I("du_an_id") == d3 && (h.S("ma_con") == "2.9" && h.S("han") != "2026-05-05" || h.S("ma_con") == "2.2" && h.S("cap") != CapGoiThau) {
+				t.Error("hạng mục mới sai:", h)
+			}
+		}
+		thiCong := TTXong + " "
+		if dai {
+			thiCong += "2026-06-04"
+		}
+		can := map[string]string{
+			fmt.Sprint(d1, " 1.1"): TTXong + " ", fmt.Sprint(d1, " 2.1"): TTXong + " 2026-04-01", fmt.Sprint(d1, " 2.2"): thiCong, fmt.Sprint(d1, " 2.9"): TTXong + " 2026-06-05", fmt.Sprint(d1, " 3.1"): TTChuaLam + " ",
+			fmt.Sprint(d2, " 2.1"): TTXong + " 2026-04-02", fmt.Sprint(d2, " 2.2"): TTVuong + " ",
+			fmt.Sprint(d3, " 1.1"): TTXong + " ", fmt.Sprint(d3, " 2.2"): TTDangLam + " ", fmt.Sprint(d3, " 2.9"): TTChuaLam + " ", fmt.Sprint(d3, " 3.1"): TTChuaLam + " ",
+		}
+		if fmt.Sprint(co) != fmt.Sprint(can) {
+			t.Errorf("được %v\ncần  %v", co, can)
+		}
+		if d := x.DuAn[d1]; d.TienDo != 100 || d.DanhGia != DGXong || d.QuaHan != 0 || !strings.Contains(d.LyDo, "còn quyết toán") || !strings.Contains(d.LyDo, "muộn 4 ngày") {
+			t.Errorf("dự án đã nghiệm thu: %+v", d)
+		}
+		if kq := nap("lan-2"); len(kq.Them)+len(kq.Sua) != 0 {
+			t.Errorf("nạp lại phải không đổi gì: %+v %+v", kq.Them, kq.Sua)
+		}
+	}
+}
+
+func TestQuyetToanNgoaiTienDo(t *testing.T) {
+	k := khoThu(t)
+	da, _, _, hm := nenThu(t, k)
+	for _, h := range hm {
+		if h.I("giai_doan") < 3 {
+			suaThu(k, "hang_muc", h.I("id"), Dong{"trang_thai": TTXong}, nil)
+		} else {
+			suaThu(k, "hang_muc", h.I("id"), Dong{"han": "2026-01-01"}, nil)
+		}
+	}
+	_, x := tinhThu(t, k, 2026)
+	if d := x.DuAn[da]; d.TienDo != 100 || d.DanhGia != DGXong || d.QuaHan != 1 {
+		t.Errorf("xong đến nghiệm thu là 100%%, vẫn nhắc quyết toán quá hạn: %+v", d)
+	}
+	if _, y := tinhThu(t, k, 2027); !y.DuAn[da].TrongNam {
+		t.Error("còn quyết toán thì phải chuyển tiếp sang năm sau")
 	}
 }

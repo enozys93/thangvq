@@ -468,7 +468,7 @@ func (n *napEx) danhGiaNap(d Dong, v string) string {
 			return ""
 		}
 		if v == DGXong {
-			if hm, err := docDong(n.p.tx, "SELECT * FROM hang_muc WHERE xoa=0 AND du_an_id=?", d["id"]); err == nil && daXongHet(hm) {
+			if hm, err := docDong(n.p.tx, "SELECT * FROM hang_muc WHERE xoa=0 AND du_an_id=?", d["id"]); err == nil && daXongHet(denNghiemThu(hm)) {
 				return ""
 			}
 		}

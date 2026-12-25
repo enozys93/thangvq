@@ -157,6 +157,7 @@ func namCua(s string) int64 {
 
 // trangThaiNhom và tienDoNhom theo đúng công thức của bảng "Cây dự án":
 // tiến độ = (số Xong + tổng tiến độ của mục Đang làm) / (tổng − Không áp dụng).
+// Tiến độ của dự án chỉ tính đến nghiệm thu, xem denNghiemThu.
 func trangThaiNhom(hm []Dong) string {
 	dem := map[string]int{}
 	for _, h := range hm {
@@ -196,6 +197,17 @@ func tienDoNhom(hm []Dong) (tienDo float64, tong, xong int) {
 		return 0, 0, 0
 	}
 	return diem / float64(tong), tong, xong
+}
+
+// denNghiemThu bỏ giai đoạn 3: quyết toán theo dõi riêng, không tính vào tiến độ dự án.
+func denNghiemThu(hm []Dong) []Dong {
+	ds := []Dong{}
+	for _, h := range hm {
+		if h.I("giai_doan") < 3 {
+			ds = append(ds, h)
+		}
+	}
+	return ds
 }
 
 func dangO(hm []Dong) string {
@@ -393,9 +405,10 @@ func TinhToan(dl DuLieu, hom string, nam int64) *Tinh {
 	for _, d := range dl["du_an"] {
 		id := d.I("id")
 		x, hm := t.DuAn[id], hmTheo[id]
-		x.TienDo, x.Tong, x.Xong = tienDoNhom(hm)
+		x.TienDo, x.Tong, x.Xong = tienDoNhom(denNghiemThu(hm))
 		x.DangO = dangO(hm)
-		dong := x.DanhGia == DGXong || x.DanhGia == DGDung2 || x.TuDong && x.Tong > 0 && x.Xong == x.Tong
+		dongTay := x.DanhGia == DGXong || x.DanhGia == DGDung2
+		dong := dongTay || x.TuDong && x.Tong > 0 && x.Xong == x.Tong
 		for g := int64(1); g <= 3; g++ {
 			con := []Dong{}
 			for _, h := range hm {
@@ -479,7 +492,7 @@ func TinhToan(dl DuLieu, hom string, nam int64) *Tinh {
 				}
 				t.DonDoc = append(t.DonDoc, v)
 			}
-			if dong || y.Con == nil {
+			if dongTay || y.Con == nil { // đã nghiệm thu xong thì vẫn nhắc hạn quyết toán
 				continue
 			}
 			dd.SoNgay = -*y.Con

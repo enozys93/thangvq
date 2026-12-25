@@ -39,12 +39,12 @@ Khi sửa ô: **Enter** lưu, **Tab** lưu và sang ô kế, **Esc** bỏ. Tiề
 
 ## Cách tính
 
-- Tiến độ dự án = (số hạng mục Xong + tổng % của hạng mục Đang làm) ÷ (số hạng mục − Không áp dụng).
+- Tiến độ dự án = (số hạng mục Xong + tổng % của hạng mục Đang làm) ÷ (số hạng mục − Không áp dụng), tính đến nghiệm thu PAC. Quyết toán (giai đoạn 3) có cột riêng, không tính vào %.
 - **Đánh giá tiến độ** mặc định là *Tự động*; bấm vào ô Đánh giá để chọn tay (ví dụ Tạm dừng) hoặc chọn lại *Tự động*. Quy tắc, xét từ trên xuống:
 
 | Mức | Khi nào |
 |---|---|
-| Hoàn thành | Mọi hạng mục đang áp dụng đều Xong; kèm nghiệm thu PAC sớm hay muộn bao nhiêu ngày |
+| Hoàn thành | Mọi hạng mục đến nghiệm thu PAC đều Xong (chưa kể quyết toán); kèm nghiệm thu PAC sớm hay muộn bao nhiêu ngày |
 | Chậm tiến độ | Quá hạn PAC mà chưa nghiệm thu, hoặc nghiệm thu muộn, hoặc thấp hơn kế hoạch từ 20% |
 | Có nguy cơ chậm | Có hạng mục quá hạn hay vướng mắc, hạn hạng mục muộn hơn hạn PAC, thấp hơn kế hoạch từ 10%, hoặc sát hạn PAC mà còn từ 2 hạng mục chưa xong |
 | Nhanh hơn tiến độ | Cao hơn kế hoạch từ 10%, hoặc đã nghiệm thu PAC sớm |
@@ -77,6 +77,7 @@ Nút **Nạp Excel** nhận cả tệp số liệu đọc từ IMS, có các tra
 - Lấy tổng mức đầu tư (gồm VAT), ngày bắt đầu, ngày quyết định đầu tư, hạn PAC, vốn phân bổ, vốn được giao và giá trị hoàn thành.
 - Tiền được đưa về đúng tổng của IMS bằng phần chênh lệch, ghi vào đợt điều chỉnh chưa có số văn bản. Đợt đã có số văn bản không bị sửa. Nạp lại cùng tệp không đổi gì.
 - Giá trị hoàn thành trên IMS là số luỹ kế, nên phần tăng thêm ghi vào tháng của tệp.
+- Trạng thái từng hạng mục lấy ở trang `7b_HangMuc` (mỗi hạng mục một dòng: Mã hạng mục, Hạng mục, Trạng thái, Ngày hoàn thành) hoặc `7_TienDo_HangMuc` (mỗi dự án một dòng). Mục đang Xong không bị hạ xuống. Không có ngày thì để trống. Chỉ dự án chưa có hạng mục nào mới được thêm hạng mục.
 - Mã chưa có thì bỏ qua và báo. Trang `GhepMa` dùng để đổi mã tạm sang mã IMS và thêm dự án mới.
 
 ## Lên bản mới

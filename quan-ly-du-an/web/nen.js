@@ -30,7 +30,7 @@ export const donViTen = () => S.donVi === 'trieu' ? 'triệu đồng' : 'đồng
 export const tien = n => n == null ? '' : S.donVi === 'trieu' ? nf1.format(n / 1e6) : nf0.format(n);
 export const tienGon = n => Math.abs(n) >= 1e9 ? nf2.format(n / 1e9) + ' tỷ' : nf1.format(n / 1e6) + ' tr';
 // Làm tròn xuống để 99,6% không hiện thành 100% khi việc chưa xong hẳn.
-export const pt = n => nf0.format(Math.floor(n + 0.01)) + '%';
+export const pt = n => nf0.format(n > 99 && n < 99.99 ? 99 : Math.round(n)) + '%'; // chưa xong hẳn thì không hiện 100%
 export const tyLe = (a, b) => b > 0 ? a / b * 100 : 0;
 export const ngay = x => x ? x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(0, 4) : '';
 export const gio = x => x ? x.slice(11, 16) + ' ' + ngay(x) : '';

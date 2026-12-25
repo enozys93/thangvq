@@ -20,7 +20,7 @@ export function tongQuan() {
     h('div', { class: 'hang' }, h('h1', null, 'Tổng quan ' + (S.nam ? 'năm ' + S.nam : 'mọi năm')), h('span', { class: 'mo' }, 'Tính đến ' + ngay(t.hom_nay)), h('span', { class: 'day' }), h('button', { class: 'nut', onclick: () => print() }, 'In')),
     h('div', { class: 'luoi kpi' },
       kpi('Dự án', so(t.tong.so_du_an), so(t.tong.hoan_thanh) + ' đã hoàn thành', '#du-an'),
-      kpi('Tiến độ bình quân', pt(t.tong.tien_do), 'theo số hạng mục đã xong'),
+      kpi('Tiến độ bình quân', pt(t.tong.tien_do), 'đến nghiệm thu, không gồm quyết toán'),
       kpi('Chậm hoặc có nguy cơ', so(cham), pt(tyLe(cham, t.tong.so_du_an)) + ' số dự án', '#du-an'),
       kpi('Hạng mục quá hạn', so(t.qua_han), `${so(t.sap_han)} sắp đến hạn · ${so(t.vuong)} vướng mắc`, '#don-doc'),
       kpi('Vốn được giao', tienGon(t.tong.giao), t.tong.chua_giao ? 'chưa nhập đủ các đợt giao' : 'đã phân bổ ' + pt(tyLe(v.phan_bo, t.tong.giao)), '#von/giao'),
@@ -67,23 +67,23 @@ export function duAn(napExcel) {
     if (!con.length) continue;
     const gon = 'ct' + c.id; // chương trình mặc định mở, nên khoá có mặt nghĩa là đang gọn
     hang.push(h('tr', { class: 'ct' }, h('td', { class: 'co-dinh thut1' }, h('button', { class: 'mo-dong', 'aria-label': 'Mở hoặc gọn', onclick: () => { S.mo.has(gon) ? S.mo.delete(gon) : S.mo.add(gon); veLai(); } }, S.mo.has(gon) ? '▸' : '▾'), c.ma + ' · ' + c.ten),
-      h('td', null, `${con.filter(d => t.du_an[d.id].danh_gia === 'Hoàn thành').length}/${con.length} xong`), h('td', null, thanhTD(cong(con, d => t.du_an[d.id].tien_do) / con.length)), h('td'), h('td'), h('td'), h('td', { class: 'so' }, tien(cong(con, d => t.du_an[d.id].nam.phan_bo))), h('td', { class: 'so' }, tien(cong(con, d => t.du_an[d.id].nam.thanh_toan))), h('td'), h('td')));
+      h('td', null, `${con.filter(d => t.du_an[d.id].danh_gia === 'Hoàn thành').length}/${con.length} xong`), h('td', null, thanhTD(cong(con, d => t.du_an[d.id].tien_do) / con.length)), h('td'), h('td'), h('td'), h('td'), h('td', { class: 'so' }, tien(cong(con, d => t.du_an[d.id].nam.phan_bo))), h('td', { class: 'so' }, tien(cong(con, d => t.du_an[d.id].nam.thanh_toan))), h('td'), h('td')));
     if (S.mo.has(gon)) continue;
     for (const d of con) {
       const x = t.du_an[d.id], k = 'da' + d.id;
       hang.push(h('tr', { class: 'da' },
         h('td', { class: 'co-dinh ten-cot thut2' }, moGon(k), h('span', { class: 'mo nho' }, d.ma), h('br'), tenDA(d)),
-        oDanhGia(d, x), h('td', null, thanhTD(x.tien_do)),
+        oDanhGia(d, x), h('td', null, thanhTD(x.tien_do)), h('td', null, nhanTT((x.giai_doan.find(g => g.so === 3) || {}).trang_thai)),
         h('td', { class: 'dai' }, h('div', { class: 'gon', title: x.dang_o }, x.dang_o), (x.vuong > 0 || x.qua_han > 0) && h('div', { class: 'tre nho' }, [x.vuong && `${x.vuong} vướng mắc`, x.qua_han && `${x.qua_han} quá hạn`].filter(Boolean).join(' · '))),
         o('du_an', d, 'phu_trach', { lop: 'khong-ngat' }), o('du_an', d, 'han_pac'), h('td', { class: 'so' }, h('a', { href: '#du-an/' + d.id }, tien(x.nam.phan_bo))), h('td', { class: 'so' }, tien(x.nam.thanh_toan)),
         o('du_an', d, 'ghi_chu'), h('td', { class: 'khong-ngat mo nho' }, ngay(x.cap_nhat))));
       if (!S.mo.has(k)) continue;
       for (const g of x.giai_doan) {
-        hang.push(h('tr', { class: 'gd' }, h('td', { class: 'co-dinh thut2' }, `${g.so}. ${g.ten}`), h('td', null, nhanTT(g.trang_thai)), h('td', null, thanhTD(g.tien_do)), h('td', { colspan: 7 }, `${g.xong}/${g.tong} mục xong`)));
+        hang.push(h('tr', { class: 'gd' }, h('td', { class: 'co-dinh thut2' }, `${g.so}. ${g.ten}`), h('td', null, nhanTT(g.trang_thai)), h('td', null, thanhTD(g.tien_do)), h('td', { colspan: 8 }, `${g.xong}/${g.tong} mục xong`)));
         for (const m of hmTheo.get(d.id) || []) if (m.giai_doan === g.so) {
           const y = t.hang_muc[m.id];
           hang.push(h('tr', { class: 'hm' }, h('td', { class: 'co-dinh ten-cot thut3' }, h('span', { class: 'mo' }, m.ma_con + ' '), m.ten, m.cap === 'Gói thầu' && h('span', { class: 'mo nho' }, ' · gói thầu')),
-            o('hang_muc', m, 'trang_thai'), o('hang_muc', m, 'tien_do', { hien: m.trang_thai === 'Không áp dụng' ? '' : thanhTD(m.tien_do) }), o('hang_muc', m, 'nha_thau', { lop: 'dai' }), o('hang_muc', m, 'phu_trach'), hanO(m, y), h('td'), h('td'), o('hang_muc', m, 'ghi_chu'), h('td', { class: 'khong-ngat mo nho' }, ngay(m.sua_luc))));
+            o('hang_muc', m, 'trang_thai'), o('hang_muc', m, 'tien_do', { hien: m.trang_thai === 'Không áp dụng' ? '' : thanhTD(m.tien_do) }), h('td'), o('hang_muc', m, 'nha_thau', { lop: 'dai' }), o('hang_muc', m, 'phu_trach'), hanO(m, y), h('td'), h('td'), o('hang_muc', m, 'ghi_chu'), h('td', { class: 'khong-ngat mo nho' }, ngay(m.sua_luc))));
         }
       }
     }
@@ -94,8 +94,8 @@ export function duAn(napExcel) {
       h('button', { class: 'nut', onclick: () => { for (const d of ds) tatCa ? S.mo.delete('da' + d.id) : S.mo.add('da' + d.id); veLai(); } }, tatCa ? 'Gọn lại' : 'Mở hết'),
       h('button', { class: 'nut', onclick: napExcel }, 'Nạp Excel'), h('a', { class: 'nut', href: '/api/xuat.xlsx?nam=' + (S.nam || 0) }, 'Xuất Excel'), h('button', { class: 'nut chinh', onclick: themDuAn }, 'Thêm dự án')),
     h('div', { class: 'cuon cao' }, h('table', null,
-      h('thead', null, h('tr', null, h('th', { class: 'co-dinh' }, 'Dự án / hạng mục'), h('th', null, 'Trạng thái'), h('th', null, 'Tiến độ'), h('th', null, 'Đang ở / nhà thầu'), h('th', null, 'Phụ trách'), h('th', null, 'Hạn'), h('th', { class: 'so' }, 'Vốn'), h('th', { class: 'so' }, 'Đã thanh toán'), h('th', null, 'Ghi chú, vướng mắc'), h('th', null, 'Cập nhật'))),
-      h('tbody', null, hang.length ? hang : h('tr', null, h('td', { colspan: 10, class: 'mo' }, S.bang.du_an.length ? 'Không có dự án nào khớp bộ lọc, ô tìm kiếm hoặc năm đang chọn.' : 'Chưa có dự án nào. Bấm Thêm dự án, hoặc Nạp Excel với tệp có trang “Cây dự án”.'))))),
+      h('thead', null, h('tr', null, h('th', { class: 'co-dinh' }, 'Dự án / hạng mục'), h('th', null, 'Trạng thái'), h('th', { title: 'Tính đến nghiệm thu PAC, không gồm quyết toán' }, 'Tiến độ'), h('th', null, 'Quyết toán'), h('th', null, 'Đang ở / nhà thầu'), h('th', null, 'Phụ trách'), h('th', null, 'Hạn'), h('th', { class: 'so' }, 'Vốn'), h('th', { class: 'so' }, 'Đã thanh toán'), h('th', null, 'Ghi chú, vướng mắc'), h('th', null, 'Cập nhật'))),
+      h('tbody', null, hang.length ? hang : h('tr', null, h('td', { colspan: 11, class: 'mo' }, S.bang.du_an.length ? 'Không có dự án nào khớp bộ lọc, ô tìm kiếm hoặc năm đang chọn.' : 'Chưa có dự án nào. Bấm Thêm dự án, hoặc Nạp Excel với tệp có trang “Cây dự án”.'))))),
     h('p', { class: 'mo nho', style: { marginTop: '8px' } }, `Bấm vào ô để sửa. Enter lưu, Tab lưu và sang ô kế, Esc bỏ. Tiền tính bằng ${donViTen()}.`),
   ];
 }
@@ -118,7 +118,7 @@ export function chiTiet(id) {
     h('div', { class: 'hang' }, h('a', { href: '#du-an' }, '← Dự án'), h('span', { class: 'mo' }, d.ma), h('h1', null, d.ten), nhanTT(x.danh_gia), h('span', { class: 'day' }),
       h('button', { class: 'nut', onclick: () => print() }, 'In'), h('button', { class: 'nut', onclick: () => moForm('du_an', d) }, 'Sửa thông tin')),
     x.canh_bao.length > 0 && h('div', { class: 'the the-bao ' + (x.canh_bao.some(c => c.muc === 'do') ? 'do' : ''), style: { marginBottom: '14px' } }, x.canh_bao.map(bao)),
-    h('div', { class: 'luoi kpi' }, kpi('Tiến độ', pt(x.tien_do), `${x.xong}/${x.tong} mục xong · ${x.dang_o}`), kpi('Vốn phân bổ', tienGon(v.phan_bo), d.tmdt ? 'TMĐT ' + tienGon(d.tmdt) : 'chưa nhập TMĐT'), kpi('Hợp đồng đã ký', tienGon(v.hop_dong), pt(tyLe(v.hop_dong, v.phan_bo)) + ' vốn'), kpi('Giá trị hoàn thành', tienGon(v.hoan_thanh), 'kế hoạch ' + tienGon(v.ke_hoach)), kpi('Đã thanh toán', tienGon(v.thanh_toan), x.tam_ung ? 'gồm tạm ứng ' + tienGon(x.tam_ung) : pt(tyLe(v.thanh_toan, v.phan_bo)) + ' vốn')),
+    h('div', { class: 'luoi kpi' }, kpi('Tiến độ', pt(x.tien_do), `${x.xong}/${x.tong} mục xong đến nghiệm thu · ${x.dang_o}`), kpi('Vốn phân bổ', tienGon(v.phan_bo), d.tmdt ? 'TMĐT ' + tienGon(d.tmdt) : 'chưa nhập TMĐT'), kpi('Hợp đồng đã ký', tienGon(v.hop_dong), pt(tyLe(v.hop_dong, v.phan_bo)) + ' vốn'), kpi('Giá trị hoàn thành', tienGon(v.hoan_thanh), 'kế hoạch ' + tienGon(v.ke_hoach)), kpi('Đã thanh toán', tienGon(v.thanh_toan), x.tam_ung ? 'gồm tạm ứng ' + tienGon(x.tam_ung) : pt(tyLe(v.thanh_toan, v.phan_bo)) + ' vốn')),
     h('div', { class: 'the', style: { marginBottom: '14px' } }, h('div', { class: 'thong-tin' },
       h('table', null, h('tbody', null, ['danh_gia', 'phu_trach', 'chuong_trinh_id', 'loai_id'].map(hangTT))), h('table', null, h('tbody', null, ['nam', 'ngay_bat_dau', 'han_pac', 'tmdt'].map(hangTT))), h('table', null, h('tbody', null, ['ten_day_du', 'ghi_chu'].map(hangTT))))),
     the('Hạng mục và gói thầu', [h('a', { href: '#gantt', onclick: () => { S.tim = d.ma; S.mo.add('g' + id); }, class: 'nho' }, 'Xem Gantt'), h('button', { class: 'nut be', onclick: themHM }, 'Thêm')],

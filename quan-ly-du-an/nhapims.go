@@ -302,6 +302,10 @@ func (n *napEx) ims(f *excelize.File, hom string) error {
 		}
 	}
 
+	if err := n.tienDoIMS(f); err != nil {
+		return err
+	}
+
 	// 3. Vốn được giao theo chương trình đầu tư, sau lần điều chỉnh cuối
 	if ct == nil {
 		return nil
@@ -519,6 +523,138 @@ func (k *khopVon) hoanThanh(noi string, da any, thang, dich int64) error {
 	}
 	if l := dich - ds[0].I("so"); l != 0 {
 		return k.cong("ke_hoach_von", fmt.Sprintf("%s giá trị hoàn thành ghi vào tháng %d", noi, thang), Dong{"du_an_id": da, "nam": k.nam, "thang": thang}, "thuc_hien", l)
+	}
+	return nil
+}
+
+type mucIMS struct{ noi, duAn, maCon, ten, tt, xong string }
+
+var reCotHM = regexp.MustCompile(`^([123]\.\d+) (.+)$`)
+
+// docMucIMS đọc trạng thái hạng mục: trang 7b_ mỗi hạng mục một dòng, có ngày; không có thì
+// trang 7_TienDo_HangMuc, mỗi dự án một dòng và chỉ có ngày nghiệm thu cuối.
+func docMucIMS(f *excelize.File) ([]mucIMS, error) {
+	const cMa, cTen, cTT, cXong, cNT = "Mã hạng mục", "Hạng mục", "Trạng thái", "Ngày hoàn thành", "Ngày nghiệm thu cuối"
+	ds := []mucIMS{}
+	b, err := docIMS(f, "7b_", cMa)
+	if err != nil {
+		return nil, err
+	}
+	if b != nil {
+		if err := b.can(cTen, cTT, cXong); err != nil {
+			return nil, err
+		}
+		for i, r := range b.hang {
+			if m := reMaHM.FindStringSubmatch(b.o(r, cMa)); m != nil {
+				ds = append(ds, mucIMS{fmt.Sprintf("%s dòng %d (%s) %s", b.ten, b.tu+i, m[1], b.o(r, cTen)), m[1], m[2], b.o(r, cTen), b.o(r, cTT), b.o(r, cXong)})
+			}
+		}
+		return ds, nil
+	}
+	if b, err = docIMS(f, "7_TienDo", "Mã dự án"); err != nil || b == nil {
+		return nil, err
+	}
+	cot := []string{}
+	for c := range b.dau {
+		if reCotHM.MatchString(c) {
+			cot = append(cot, c)
+		}
+	}
+	sort.Strings(cot)
+	for i, r := range b.hang {
+		ma := b.o(r, "Mã dự án")
+		if !reMaIMS.MatchString(ma) {
+			continue
+		}
+		for _, c := range cot {
+			m := reCotHM.FindStringSubmatch(c)
+			x := mucIMS{fmt.Sprintf("%s dòng %d (%s) %s", b.ten, b.tu+i, ma, m[2]), ma, m[1], m[2], b.o(r, c), ""}
+			if m[1] == maNghiemThu {
+				x.xong = b.o(r, cNT)
+			}
+			ds = append(ds, x)
+		}
+	}
+	return ds, nil
+}
+
+// tienDoIMS ghi trạng thái và ngày hoàn thành của hạng mục. Mục đang Xong không bị hạ xuống vì
+// IMS thường cập nhật sau thực tế; chỗ khác nhau được báo để người dùng quyết định.
+func (n *napEx) tienDoIMS(f *excelize.File) error {
+	ds, err := docMucIMS(f)
+	if err != nil {
+		return err
+	}
+	goiThau := map[string]bool{"1.3": true, "1.4": true, "2.1": true, "2.2": true}
+	trong := map[int64]bool{} // dự án chưa có hạng mục nào khi bắt đầu nạp
+	daXet := map[int64]bool{}
+	for _, m := range ds {
+		if m.tt == "" {
+			continue
+		}
+		d, err := n.tim("du_an", "ma=?", m.duAn)
+		if err != nil {
+			return err
+		}
+		if d == nil {
+			continue // đã báo ở trang 1
+		}
+		id := d.I("id")
+		if !daXet[id] {
+			daXet[id] = true
+			h, err := docDong(n.p.tx, "SELECT id FROM hang_muc WHERE xoa=0 AND du_an_id=? LIMIT 1", id)
+			if err != nil {
+				return err
+			}
+			trong[id] = len(h) == 0
+		}
+		var xong any
+		if m.tt == TTXong {
+			if xong, err = ngayTuO(m.xong); err != nil {
+				n.kq.Loi = append(n.kq.Loi, DongNap{Noi: m.noi, Cot: "Ngày hoàn thành", Moi: err.Error()})
+				continue
+			}
+		}
+		h, err := n.tim("hang_muc", "du_an_id=? AND ma_con=?", id, m.maCon)
+		if err != nil {
+			return err
+		}
+		switch {
+		case h == nil && m.tt == TTKhongAD:
+		case h == nil && !trong[id]:
+			n.boQua(m.noi, "Chương trình không có hạng mục này, không tự thêm. IMS ghi "+m.tt)
+		case h == nil:
+			moi := Dong{"du_an_id": id, "ma_con": m.maCon, "ten": m.ten, "cap": CapHangMuc, "trang_thai": m.tt, "ngay_xong": xong, "phu_trach": d["phu_trach"]}
+			if goiThau[m.maCon] {
+				moi["cap"] = CapGoiThau
+			}
+			if m.maCon == maNghiemThu {
+				moi["han"] = d["han_pac"]
+			}
+			if _, err := n.p.tao("hang_muc", moi); err != nil {
+				if err = n.loi(m.noi, err); err != nil {
+					return err
+				}
+				continue
+			}
+			n.kq.Them = append(n.kq.Them, DongNap{Noi: m.noi, Moi: m.ten + ": " + m.tt})
+		case h.S("trang_thai") == TTXong && m.tt == TTKhongAD:
+		case h.S("trang_thai") == TTXong && m.tt != TTXong:
+			if h.I("giai_doan") < 3 {
+				n.boQua(m.noi, "Chương trình đang Xong, IMS ghi "+m.tt+". Giữ Xong, hãy kiểm tra lại")
+			}
+		case h.S("trang_thai") == TTVuong && m.tt != TTXong && m.tt != TTKhongAD: // giữ vướng mắc do người dùng ghi
+		default:
+			vuaXong := h.S("trang_thai") != TTXong
+			if err := n.capNhat(bangTheoTen["hang_muc"], m.noi, h, Dong{"trang_thai": m.tt, "ngay_xong": xong}); err != nil {
+				return err
+			}
+			if m.tt == TTXong && vuaXong && xong == nil { // chương trình tự điền hôm nay, IMS không có ngày thì để trống
+				if _, err := n.p.sua("hang_muc", h.I("id"), Dong{"ngay_xong": nil}, nil); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	return nil
 }

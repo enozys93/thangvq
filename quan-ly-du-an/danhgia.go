@@ -15,7 +15,7 @@ type viecDA struct { // hạng mục đang áp dụng cùng hạn dùng để đ
 	batDau string
 }
 
-// daXongHet: có hạng mục và mọi hạng mục đang áp dụng đều Xong.
+// daXongHet: có hạng mục và mọi hạng mục đang áp dụng đều Xong, kể cả quyết toán.
 func daXongHet(hm []Dong) bool {
 	_, tong, xong := tienDoNhom(hm)
 	return tong > 0 && tong == xong
@@ -57,8 +57,9 @@ func keHoach(ds []viecDA, hom string) (thuc, phai float64, ok bool) {
 func tuDanhGia(d Dong, hm []Dong, x *TinhDuAn, y map[int64]*TinhHangMuc, hom string, sapHan, nguong int) (muc, lyDo string) {
 	pac := d.S("han_pac")
 	ds, conTruoc, coHan := []viecDA{}, 0, false
+	truoc := denNghiemThu(hm)
 	var nt Dong // hạng mục nghiệm thu PAC
-	for _, h := range hm {
+	for _, h := range truoc {
 		if h.S("trang_thai") == TTKhongAD {
 			continue
 		}
@@ -67,7 +68,7 @@ func tuDanhGia(d Dong, hm []Dong, x *TinhDuAn, y map[int64]*TinhHangMuc, hom str
 			if pac == "" {
 				pac = h.S("han")
 			}
-		} else if h.I("giai_doan") < 3 && h.S("trang_thai") != TTXong {
+		} else if h.S("trang_thai") != TTXong {
 			conTruoc++
 		}
 		v := viecDA{h: h, han: h.S("han")}
@@ -95,12 +96,16 @@ func tuDanhGia(d Dong, hm []Dong, x *TinhDuAn, y map[int64]*TinhHangMuc, hom str
 		return 0, "Nghiệm thu PAC đúng hạn"
 	}
 
-	if daXongHet(hm) {
-		if daNT {
-			_, s := soVoiPAC()
-			return DGXong, "Đã xong mọi hạng mục. " + s
+	if daXongHet(truoc) {
+		s := "Đã xong mọi hạng mục"
+		if t, tong, _ := tienDoNhom(hm); tong > x.Tong && t < 100 {
+			s = "Đã xong đến nghiệm thu, còn quyết toán"
 		}
-		return DGXong, "Đã xong mọi hạng mục"
+		if daNT {
+			_, n := soVoiPAC()
+			s += ". " + n
+		}
+		return DGXong, s
 	}
 	if daNT {
 		n, s := soVoiPAC()
@@ -128,14 +133,8 @@ func tuDanhGia(d Dong, hm []Dong, x *TinhDuAn, y map[int64]*TinhHangMuc, hom str
 	thuc, phai, ok := keHoach(ds, hom)
 	if !ok { // ít hạng mục có hạn: so theo thời gian từ ngày bắt đầu đến hạn PAC
 		if bd := d.S("ngay_bat_dau"); bd != "" && bd < pac && bd <= hom {
-			truoc := []Dong{}
-			for _, v := range ds {
-				if v.h.I("giai_doan") < 3 {
-					truoc = append(truoc, v.h)
-				}
-			}
-			thuc, _, _ = tienDoNhom(truoc)
-			phai, ok = 100*float64(soNgay(bd, hom))/float64(soNgay(bd, pac)+1), len(truoc) > 0
+			thuc = x.TienDo
+			phai, ok = 100*float64(soNgay(bd, hom))/float64(soNgay(bd, pac)+1), true
 		}
 	}
 	lech := thuc - phai
