@@ -47,6 +47,8 @@ export function tongQuan() {
 
 // ================= Dự án (cây)
 const hanO = (d, x) => o('hang_muc', d, 'han', { lop: 'khong-ngat', hien: d.han && h('span', { class: x.tre ? 'tre' : '', title: x.tre ? `Quá hạn ${x.tre} ngày` : x.con != null ? `Còn ${x.con} ngày` : '' }, ngay(d.han), x.tre > 0 && ` (−${x.tre})`) });
+// Ô đánh giá: hiện mức đang áp dụng; bấm vào để chọn Tự động hoặc chọn tay.
+const oDanhGia = (d, x, day) => o('du_an', d, 'danh_gia', { hien: h('span', { title: x.tu_dong ? 'Tự đánh giá. ' + x.ly_do : 'Chọn tay' }, nhanTT(x.danh_gia), day ? h('div', { class: 'mo nho' }, x.tu_dong ? 'Tự đánh giá: ' + x.ly_do : 'Chọn tay. Chọn “Tự động” để chương trình tự đánh giá.') : !x.tu_dong && h('div', { class: 'mo nho' }, 'chọn tay')) });
 const coHM = d => S.bang.hang_muc.filter(x => x.du_an_id === d.id);
 
 export function themDuAn() {
@@ -65,13 +67,13 @@ export function duAn(napExcel) {
     if (!con.length) continue;
     const gon = 'ct' + c.id; // chương trình mặc định mở, nên khoá có mặt nghĩa là đang gọn
     hang.push(h('tr', { class: 'ct' }, h('td', { class: 'co-dinh thut1' }, h('button', { class: 'mo-dong', 'aria-label': 'Mở hoặc gọn', onclick: () => { S.mo.has(gon) ? S.mo.delete(gon) : S.mo.add(gon); veLai(); } }, S.mo.has(gon) ? '▸' : '▾'), c.ma + ' · ' + c.ten),
-      h('td', null, `${con.filter(d => d.danh_gia === 'Hoàn thành').length}/${con.length} xong`), h('td', null, thanhTD(cong(con, d => t.du_an[d.id].tien_do) / con.length)), h('td'), h('td'), h('td'), h('td', { class: 'so' }, tien(cong(con, d => t.du_an[d.id].nam.phan_bo))), h('td', { class: 'so' }, tien(cong(con, d => t.du_an[d.id].nam.thanh_toan))), h('td'), h('td')));
+      h('td', null, `${con.filter(d => t.du_an[d.id].danh_gia === 'Hoàn thành').length}/${con.length} xong`), h('td', null, thanhTD(cong(con, d => t.du_an[d.id].tien_do) / con.length)), h('td'), h('td'), h('td'), h('td', { class: 'so' }, tien(cong(con, d => t.du_an[d.id].nam.phan_bo))), h('td', { class: 'so' }, tien(cong(con, d => t.du_an[d.id].nam.thanh_toan))), h('td'), h('td')));
     if (S.mo.has(gon)) continue;
     for (const d of con) {
       const x = t.du_an[d.id], k = 'da' + d.id;
       hang.push(h('tr', { class: 'da' },
         h('td', { class: 'co-dinh ten-cot thut2' }, moGon(k), h('span', { class: 'mo nho' }, d.ma), h('br'), tenDA(d)),
-        o('du_an', d, 'danh_gia'), h('td', null, thanhTD(x.tien_do)),
+        oDanhGia(d, x), h('td', null, thanhTD(x.tien_do)),
         h('td', { class: 'dai' }, h('div', { class: 'gon', title: x.dang_o }, x.dang_o), (x.vuong > 0 || x.qua_han > 0) && h('div', { class: 'tre nho' }, [x.vuong && `${x.vuong} vướng mắc`, x.qua_han && `${x.qua_han} quá hạn`].filter(Boolean).join(' · '))),
         o('du_an', d, 'phu_trach', { lop: 'khong-ngat' }), o('du_an', d, 'han_pac'), h('td', { class: 'so' }, h('a', { href: '#du-an/' + d.id }, tien(x.nam.phan_bo))), h('td', { class: 'so' }, tien(x.nam.thanh_toan)),
         o('du_an', d, 'ghi_chu'), h('td', { class: 'khong-ngat mo nho' }, ngay(x.cap_nhat))));
@@ -103,7 +105,7 @@ export function chiTiet(id) {
   const d = S.idx.du_an.get(id);
   if (!d) return h('div', { class: 'the' }, h('h2', null, 'Không có dự án này'), h('p', { class: 'mo' }, 'Có thể dự án đã bị xoá. Xem màn hình Nhật ký để khôi phục.'), h('a', { href: '#du-an' }, 'Về danh sách dự án'));
   const x = S.tinh.du_an[id], v = x.luy_ke, hm = coHM(d);
-  const hangTT = ten => h('tr', null, h('th', null, cotMeta('du_an', ten).nhan), o('du_an', d, ten));
+  const hangTT = ten => h('tr', null, h('th', null, cotMeta('du_an', ten).nhan), ten === 'danh_gia' ? oDanhGia(d, x, true) : o('du_an', d, ten));
   const kpi = (n, t, p) => h('div', { class: 'the' }, h('div', { class: 'nhan' }, n), h('div', { class: 'tri' }, t), h('div', { class: 'phu' }, p));
   const pb = S.bang.phan_bo.filter(p => p.du_an_id === id), viec = S.bang.viec.filter(w => w.du_an_id === id);
   const nk = h('div', { class: 'mo' }, 'Đang tải…');
@@ -113,7 +115,7 @@ export function chiTiet(id) {
     moForm('hang_muc', { du_an_id: id, ma_con: '2.' + n, giai_doan: 2, cap: 'Gói thầu', phu_trach: d.phu_trach }, { tieuDe: 'Thêm hạng mục, gói thầu', an: ['du_an_id', 'thu_tu', 'giai_doan', 'ngay_ban_giao', 'ho_so_thieu', 'kl_thuc_hien', 'ngay_xong'], chu: 'Mã con bắt đầu bằng số giai đoạn: 1 chuẩn bị, 2 thực hiện, 3 kết thúc đầu tư.' });
   };
   return [
-    h('div', { class: 'hang' }, h('a', { href: '#du-an' }, '← Dự án'), h('span', { class: 'mo' }, d.ma), h('h1', null, d.ten), nhanTT(d.danh_gia), h('span', { class: 'day' }),
+    h('div', { class: 'hang' }, h('a', { href: '#du-an' }, '← Dự án'), h('span', { class: 'mo' }, d.ma), h('h1', null, d.ten), nhanTT(x.danh_gia), h('span', { class: 'day' }),
       h('button', { class: 'nut', onclick: () => print() }, 'In'), h('button', { class: 'nut', onclick: () => moForm('du_an', d) }, 'Sửa thông tin')),
     x.canh_bao.length > 0 && h('div', { class: 'the the-bao ' + (x.canh_bao.some(c => c.muc === 'do') ? 'do' : ''), style: { marginBottom: '14px' } }, x.canh_bao.map(bao)),
     h('div', { class: 'luoi kpi' }, kpi('Tiến độ', pt(x.tien_do), `${x.xong}/${x.tong} mục xong · ${x.dang_o}`), kpi('Vốn phân bổ', tienGon(v.phan_bo), d.tmdt ? 'TMĐT ' + tienGon(d.tmdt) : 'chưa nhập TMĐT'), kpi('Hợp đồng đã ký', tienGon(v.hop_dong), pt(tyLe(v.hop_dong, v.phan_bo)) + ' vốn'), kpi('Giá trị hoàn thành', tienGon(v.hoan_thanh), 'kế hoạch ' + tienGon(v.ke_hoach)), kpi('Đã thanh toán', tienGon(v.thanh_toan), x.tam_ung ? 'gồm tạm ứng ' + tienGon(x.tam_ung) : pt(tyLe(v.thanh_toan, v.phan_bo)) + ' vốn')),
@@ -172,9 +174,9 @@ export function gantt() {
       ten.push(h('div', { class: 'g-ten', title: d.ma + ' · ' + d.ten }, h('button', { class: 'mo-dong', style: { margin: 0 }, 'aria-label': 'Mở hoặc gọn hạng mục', onclick: () => { const k = 'g' + d.id; S.mo.has(k) ? S.mo.delete(k) : S.mo.add(k); veLai(); } }, S.mo.has('g' + d.id) ? '▾' : '▸'), h('a', { href: '#du-an/' + d.id }, d.ten)));
       const x0 = x.bat_dau && X(dl(x.bat_dau)), x1 = x.ket_thuc && X(dl(x.ket_thuc) + NGAY);
       const g = s('g', { class: 'g-bam', tabindex: 0, onclick: () => { location.hash = '#du-an/' + d.id; } });
-      if (x0 != null && x1) g.append(s('rect', { class: d.danh_gia === 'Hoàn thành' ? 'g-xong' : 'g-nen', x: x0, y: y + 9, width: Math.max(3, x1 - x0), height: 12, rx: 3 }), d.danh_gia !== 'Hoàn thành' && s('rect', { class: 'g-lam', x: x0, y: y + 9, width: Math.max(0, (x1 - x0) * x.tien_do / 100), height: 12, rx: 3 }));
+      if (x0 != null && x1) g.append(s('rect', { class: x.danh_gia === 'Hoàn thành' ? 'g-xong' : 'g-nen', x: x0, y: y + 9, width: Math.max(3, x1 - x0), height: 12, rx: 3 }), x.danh_gia !== 'Hoàn thành' && s('rect', { class: 'g-lam', x: x0, y: y + 9, width: Math.max(0, (x1 - x0) * x.tien_do / 100), height: 12, rx: 3 }));
       if (d.han_pac) { const p = X(dl(d.han_pac) + NGAY); g.append(s('path', { class: 'g-pac', d: `M${p} ${y + 7}l8 8l-8 8l-8-8z`, stroke: 'var(--mat)', 'stroke-width': 1.5 })); }
-      than.append(chiu(g, () => [h('b', null, d.ten), cap('Đánh giá', d.danh_gia), cap('Tiến độ', pt(x.tien_do)), cap('Hạn PAC', ngay(d.han_pac) || 'chưa có'), cap('Đang ở', x.dang_o), x.vuong > 0 && cap('Vướng mắc', so(x.vuong))]));
+      than.append(chiu(g, () => [h('b', null, d.ten), cap('Đánh giá', x.danh_gia), x.ly_do && cap('Lý do', x.ly_do), cap('Tiến độ', pt(x.tien_do)), cap('Hạn PAC', ngay(d.han_pac) || 'chưa có'), cap('Đang ở', x.dang_o), x.vuong > 0 && cap('Vướng mắc', so(x.vuong))]));
     } else {
       const z = t.hang_muc[m.id];
       ten.push(h('div', { class: 'g-ten', style: { paddingLeft: '34px' }, title: m.ten }, h('span', { class: 'mo nho' }, m.ma_con), h('span', { class: 't' }, m.ten)));

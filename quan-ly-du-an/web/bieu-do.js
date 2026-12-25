@@ -11,7 +11,7 @@ export function pheuVon(muc) {
   ]));
 }
 
-const MAU = [['Đúng tiến độ', 'm-lam', '●'], ['Hoàn thành', 'm-tot', '✓'], ['Có nguy cơ chậm', 'm-nhe', '▲'], ['Chậm tiến độ', 'm-do', '!'], ['Chưa rõ – cần cập nhật', 'm-xam', '?'], ['Tạm dừng', 'm-xam2', 'Ⅱ']];
+const MAU = [['Nhanh hơn tiến độ', 'm-nhanh', '»'], ['Đúng tiến độ', 'm-lam', '●'], ['Hoàn thành', 'm-tot', '✓'], ['Có nguy cơ chậm', 'm-nhe', '▲'], ['Chậm tiến độ', 'm-do', '!'], ['Chưa rõ – cần cập nhật', 'm-xam', '?'], ['Tạm dừng', 'm-xam2', 'Ⅱ']];
 export function thanhDanhGia(dem, bam) {
   const co = MAU.filter(m => dem[m[0]]);
   return h('div', null,

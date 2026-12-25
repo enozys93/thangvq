@@ -52,13 +52,19 @@ var cauHinhMacDinh = [][3]string{
 	{"ten_don_vi", "Quản lý dự án đầu tư", "Tên hiện ở góc trên màn hình và trên báo cáo"},
 	{"so_ngay_sap_han", "14", "Báo “sắp đến hạn” trước bao nhiêu ngày"},
 	{"so_ngay_lau_cap_nhat", "14", "Nhắc khi dự án không có ai cập nhật quá bao nhiêu ngày"},
+	{khoaNguong, "10", "Tự đánh giá: lệch kế hoạch từ bao nhiêu % thì coi là nhanh hoặc có nguy cơ chậm (gấp đôi là chậm)"},
 }
+
+const khoaNguong = "nguong_lech_tien_do"
 
 // KhoiTao nạp cấu hình và mẫu hạng mục cho tệp dữ liệu mới tinh.
 func (k *Kho) KhoiTao() error {
 	var n int
-	if err := k.db.QueryRow("SELECT (SELECT COUNT(*) FROM nhat_ky)+(SELECT COUNT(*) FROM cau_hinh)").Scan(&n); err != nil || n > 0 {
+	if err := k.db.QueryRow("SELECT (SELECT COUNT(*) FROM nhat_ky)+(SELECT COUNT(*) FROM cau_hinh)").Scan(&n); err != nil {
 		return err
+	}
+	if n > 0 {
+		return k.nangCap()
 	}
 	return k.Ghi(Ai{Ten: "Chương trình"}, "khoi-tao", func(p *phien) error {
 		for _, c := range cauHinhMacDinh {

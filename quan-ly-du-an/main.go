@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-var phienBan = "1.0"
+var phienBan = "1.1"
 
 func main() {
 	exe, _ := os.Executable()

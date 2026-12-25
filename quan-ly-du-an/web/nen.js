@@ -174,7 +174,7 @@ export async function ghiXoa(bang, d, ten) {
 // ---------- hiển thị ----------
 export const TT = {
   'Chưa làm': ['', '○'], 'Đang làm': ['lam', '◐'], 'Vướng mắc': ['do', '!'], 'Xong': ['tot', '✓'], 'Chưa rõ': ['', '?'], 'Không áp dụng': ['', '–'],
-  'Đúng tiến độ': ['lam', '●'], 'Có nguy cơ chậm': ['nhe', '▲'], 'Chậm tiến độ': ['do', '!'], 'Chưa rõ – cần cập nhật': ['', '?'], 'Tạm dừng': ['', 'Ⅱ'], 'Hoàn thành': ['tot', '✓'],
+  'Tự động': ['', 'A'], 'Nhanh hơn tiến độ': ['tot', '»'], 'Đúng tiến độ': ['lam', '●'], 'Có nguy cơ chậm': ['nhe', '▲'], 'Chậm tiến độ': ['do', '!'], 'Chưa rõ – cần cập nhật': ['', '?'], 'Tạm dừng': ['', 'Ⅱ'], 'Hoàn thành': ['tot', '✓'],
   'Đang thực hiện': ['lam', '◐'], 'Đã nghiệm thu': ['tot', '✓'], 'Đã thanh lý': ['tot', '✓'],
 };
 export const nhanTT = t => { if (!t) return null; const [k, i] = TT[t] || ['', '•']; return h('span', { class: 'tt ' + k }, h('i', { 'aria-hidden': 'true' }, i), t); };
@@ -426,7 +426,7 @@ export function duAnLoc() {
   return S.bang.du_an.filter(d => {
     const x = S.tinh.du_an[d.id];
     if (!x.trong_nam || l.ct && d.chuong_trinh_id !== +l.ct || l.pt && d.phu_trach !== l.pt) return false;
-    if (l.dg === '!' ? !(x.qua_han || x.vuong) : l.dg && d.danh_gia !== l.dg) return false;
+    if (l.dg === '!' ? !(x.qua_han || x.vuong) : l.dg && x.danh_gia !== l.dg) return false;
     return !t || khongDau([d.ma, d.ten, d.ten_day_du, d.phu_trach, d.ghi_chu].join(' ')).includes(t);
   });
 }
@@ -436,7 +436,7 @@ export function thanhLoc() {
   return [
     chon('ct', 'Mọi chương trình', S.bang.chuong_trinh.map(c => [c.id, c.ma + ' · ' + c.ten])),
     chon('pt', 'Mọi người phụ trách', goiY([['du_an', 'phu_trach']]).map(x => [x, x])),
-    chon('dg', 'Mọi đánh giá', [['!', 'Có quá hạn hoặc vướng mắc'], ...cotMeta('du_an', 'danh_gia').chon.map(x => [x, x])]),
+    chon('dg', 'Mọi đánh giá', [['!', 'Có quá hạn hoặc vướng mắc'], ...cotMeta('du_an', 'danh_gia').chon.filter(x => x !== 'Tự động').map(x => [x, x])]),
     co && h('button', { class: 'nut', onclick: () => { S.loc = { ct: '', pt: '', dg: '' }; ve(); } }, 'Bỏ lọc'),
   ];
 }

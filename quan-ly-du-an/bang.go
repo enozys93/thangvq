@@ -53,12 +53,14 @@ const (
 	TTChuaRo  = "Chưa rõ"
 	TTKhongAD = "Không áp dụng"
 
-	DGDung  = "Đúng tiến độ"
-	DGNguy  = "Có nguy cơ chậm"
-	DGCham  = "Chậm tiến độ"
-	DGChuaR = "Chưa rõ – cần cập nhật"
-	DGDung2 = "Tạm dừng"
-	DGXong  = "Hoàn thành"
+	DGTuDong = "Tự động"
+	DGDung   = "Đúng tiến độ"
+	DGNhanh  = "Nhanh hơn tiến độ"
+	DGNguy   = "Có nguy cơ chậm"
+	DGCham   = "Chậm tiến độ"
+	DGChuaR  = "Chưa rõ – cần cập nhật"
+	DGDung2  = "Tạm dừng"
+	DGXong   = "Hoàn thành"
 
 	CapHangMuc = "Hạng mục"
 	CapGoiThau = "Gói thầu"
@@ -66,7 +68,7 @@ const (
 
 var (
 	dsTrangThai = []string{TTChuaLam, TTDangLam, TTVuong, TTXong, TTChuaRo, TTKhongAD}
-	dsDanhGia   = []string{DGDung, DGNguy, DGCham, DGChuaR, DGDung2, DGXong}
+	dsDanhGia   = []string{DGTuDong, DGNhanh, DGDung, DGNguy, DGCham, DGChuaR, DGDung2, DGXong}
 	dsCap       = []string{CapHangMuc, CapGoiThau}
 	tenGiaiDoan = map[int64]string{1: "Chuẩn bị đầu tư", 2: "Thực hiện đầu tư", 3: "Kết thúc đầu tư"}
 )
@@ -102,7 +104,7 @@ var dsBang = []*Bang{
 		{Ten: "chuong_trinh_id", Nhan: "Chương trình", Kieu: KNoi, Noi: "chuong_trinh", BatBuoc: true},
 		{Ten: "loai_id", Nhan: "Loại dự án", Kieu: KNoi, Noi: "loai_du_an"},
 		{Ten: "nam", Nhan: "Năm kế hoạch", Kieu: KNguyen, BatBuoc: true},
-		{Ten: "danh_gia", Nhan: "Đánh giá", Kieu: KChon, Chon: dsDanhGia, Mac: DGDung},
+		{Ten: "danh_gia", Nhan: "Đánh giá", Kieu: KChon, Chon: dsDanhGia, Mac: DGTuDong},
 		{Ten: "phu_trach", Nhan: "Phụ trách", Kieu: KChu},
 		{Ten: "ngay_bat_dau", Nhan: "Ngày bắt đầu", Kieu: KNgay},
 		{Ten: "han_pac", Nhan: "Hạn nghiệm thu PAC", Kieu: KNgay},

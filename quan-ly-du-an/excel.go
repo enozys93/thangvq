@@ -157,7 +157,7 @@ func (x *bangTinh) tongHop(dl DuLieu, t *Tinh, theo map[string]map[int64]Dong, l
 		x.dat(sh, 1, r, d.S("ma"), x.chu)
 		x.dat(sh, 2, r, d.S("ten"), x.chu)
 		x.dat(sh, 3, r, theo["chuong_trinh"][d.I("chuong_trinh_id")].S("ten"), x.chu)
-		x.dat(sh, 4, r, d.S("danh_gia"), x.chu)
+		x.dat(sh, 4, r, y.DanhGia, x.chu)
 		x.dat(sh, 5, r, y.TienDo/100, x.ty)
 		x.dat(sh, 6, r, y.DangO, x.chu)
 		x.dat(sh, 7, r, d.S("phu_trach"), x.chu)
@@ -224,7 +224,7 @@ func (x *bangTinh) cay(dl DuLieu, t *Tinh) {
 			if d.I("chuong_trinh_id") != ct.I("id") || !y.TrongNam {
 				continue
 			}
-			hang(1, x.du, map[int]any{1: d.S("ma"), 2: "   " + d.S("ten"), 3: "Dự án", 4: d.S("danh_gia"), 5: y.TienDo / 100, 6: d.S("phu_trach"),
+			hang(1, x.du, map[int]any{1: d.S("ma"), 2: "   " + d.S("ten"), 3: "Dự án", 4: y.DanhGia, 5: y.TienDo / 100, 6: d.S("phu_trach"),
 				7: ngayEx(d.S("han_pac")), 10: float64(y.Nam.PhanBo) / 1e6, 11: d.S("ghi_chu"), 12: ngayEx(y.CapNhat), 13: d.S("ten"), 14: ct.S("ma"), 15: y.DangO, 16: d.S("ten_day_du")})
 			for _, gd := range y.GiaiDoan {
 				hang(2, x.gd, map[int]any{1: fmt.Sprintf("%s.%d", d.S("ma"), gd.So), 2: "      " + gd.Ten, 3: "Giai đoạn", 4: gd.TrangThai, 5: gd.TienDo / 100, 13: d.S("ten"), 14: ct.S("ma")})
@@ -453,6 +453,27 @@ func hien(c *Cot, v any) string {
 }
 
 // capNhat ghi các ô khác với bản hiện có. Ô trống trong tệp nghĩa là giữ nguyên.
+// danhGiaNap: tệp Excel ghi mức đang áp dụng. Dự án để Tự động thì mức tự tính trong tệp không
+// biến thành lựa chọn tay; chỉ nhận khi người dùng ghi Tạm dừng, hoặc Hoàn thành mà chưa xong hết.
+func (n *napEx) danhGiaNap(d Dong, v string) string {
+	switch {
+	case d == nil:
+		if mucTuTinh(v) {
+			return DGTuDong
+		}
+	case d.S("danh_gia") == DGTuDong || d.S("danh_gia") == "":
+		if mucTuTinh(v) {
+			return ""
+		}
+		if v == DGXong {
+			if hm, err := docDong(n.p.tx, "SELECT * FROM hang_muc WHERE xoa=0 AND du_an_id=?", d["id"]); err == nil && daXongHet(hm) {
+				return ""
+			}
+		}
+	}
+	return v
+}
+
 func (n *napEx) capNhat(b *Bang, noi string, cu, moi Dong) error {
 	doi := Dong{}
 	for t, v := range moi {
@@ -600,7 +621,7 @@ func (n *napEx) cay(rows [][]string, hom string) error {
 			if err != nil {
 				return err
 			}
-			moi := Dong{"ten": ten, "danh_gia": lay(r, 3), "phu_trach": lay(r, 5), "han_pac": ngayO(6), "ghi_chu": lay(r, 10), "ten_day_du": lay(r, 15)}
+			moi := Dong{"ten": ten, "danh_gia": n.danhGiaNap(d, lay(r, 3)), "phu_trach": lay(r, 5), "han_pac": ngayO(6), "ghi_chu": lay(r, 10), "ten_day_du": lay(r, 15)}
 			c := ct
 			if m := lay(r, 13); m != "" && (ct == nil || ct.S("ma") != m) {
 				if c, err = n.tim("chuong_trinh", "ma=?", m); err != nil {

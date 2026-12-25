@@ -117,7 +117,7 @@ td.dang.so input{text-align:right}
 .pheu{display:grid;grid-template-columns:max-content 1fr max-content;gap:9px 12px;align-items:center}
 .pheu .thanh{height:20px;background:var(--mat2);border-radius:0 4px 4px 0} .pheu .thanh div{height:100%;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
 .xep{display:flex;gap:2px;height:22px;margin-bottom:10px} .xep div{border-radius:3px;min-width:6px}
-.m-tot{background:var(--tot)}.m-lam{background:var(--s1)}.m-nhe{background:var(--nhe)}.m-do{background:var(--do)}.m-xam{background:#9c9c9c}.m-xam2{background:var(--dem)}
+.m-nhanh{background:var(--s3)}.m-tot{background:var(--tot)}.m-lam{background:var(--s1)}.m-nhe{background:var(--nhe)}.m-do{background:var(--do)}.m-xam{background:#9c9c9c}.m-xam2{background:var(--dem)}
 #meo{position:fixed;z-index:60;background:var(--mat);border:1px solid var(--vien);border-radius:8px;box-shadow:var(--bong);padding:8px 11px;font-size:12.5px;pointer-events:none;max-width:340px}
 #meo b{display:block;margin-bottom:2px} #meo .cap{display:flex;justify-content:space-between;gap:16px} #meo .cap span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
 

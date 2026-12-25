@@ -40,11 +40,23 @@ Khi sửa ô: **Enter** lưu, **Tab** lưu và sang ô kế, **Esc** bỏ. Tiề
 ## Cách tính
 
 - Tiến độ dự án = (số hạng mục Xong + tổng % của hạng mục Đang làm) ÷ (số hạng mục − Không áp dụng).
+- **Đánh giá tiến độ** mặc định là *Tự động*; bấm vào ô Đánh giá để chọn tay (ví dụ Tạm dừng) hoặc chọn lại *Tự động*. Quy tắc, xét từ trên xuống:
+
+| Mức | Khi nào |
+|---|---|
+| Hoàn thành | Mọi hạng mục đang áp dụng đều Xong; kèm nghiệm thu PAC sớm hay muộn bao nhiêu ngày |
+| Chậm tiến độ | Quá hạn PAC mà chưa nghiệm thu, hoặc nghiệm thu muộn, hoặc thấp hơn kế hoạch từ 20% |
+| Có nguy cơ chậm | Có hạng mục quá hạn hay vướng mắc, hạn hạng mục muộn hơn hạn PAC, thấp hơn kế hoạch từ 10%, hoặc sát hạn PAC mà còn từ 2 hạng mục chưa xong |
+| Nhanh hơn tiến độ | Cao hơn kế hoạch từ 10%, hoặc đã nghiệm thu PAC sớm |
+| Đúng tiến độ | Các trường hợp còn lại |
+| Chưa rõ | Chưa nhập hạn PAC và hạn hạng mục |
+
+  Kế hoạch đến hôm nay tính từ hạn của từng hạng mục; nếu ít hạng mục có hạn thì tính từ ngày bắt đầu đến hạn PAC. Ngưỡng 10% và số ngày "sát hạn" sửa ở Cài đặt.
 - Dự án năm trước chưa hoàn thành thì vẫn hiện ở năm đang xem.
 - Vốn tính theo năm của đợt giao vốn. Hợp đồng và thanh toán tính theo ngày ký, ngày thanh toán.
 - Đợt giao vốn chưa nhập số được giao thì chương trình nhắc nhập, không báo phân bổ vượt.
 
-Toàn bộ công thức nằm ở `tinh.go`.
+Công thức nằm ở `tinh.go` và `danhgia.go`.
 
 ## Sao lưu, khôi phục
 
@@ -57,6 +69,10 @@ Khôi phục: dừng chương trình, xoá `qlda.db-wal` và `qlda.db-shm` nếu
 ## An toàn
 
 Chương trình chỉ nhận kết nối từ địa chỉ nội bộ (10.x, 172.16–31.x, 192.168.x và địa chỉ cục bộ của máy). **Không mở cổng này ra Internet** (NAT, port forwarding, tunnel), vì không có đăng nhập. Muốn giới hạn hẹp hơn thì dùng `-mang`.
+
+## Lên bản mới
+
+Dừng chương trình, chép `qlda.exe` mới đè lên tệp cũ, chạy lại. **Không chép đè thư mục `du-lieu`.** Tệp dữ liệu tự nâng cấp, bản trước khi nâng cấp nằm trong `du-lieu\sao-luu`.
 
 ## Tham số
 

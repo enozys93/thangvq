@@ -43,6 +43,9 @@ func (v *Von) cong(x Von) {
 
 type TinhDuAn struct {
 	TrongNam  bool        `json:"trong_nam"`
+	DanhGia   string      `json:"danh_gia"` // mức đang áp dụng: tự tính hoặc người dùng chọn
+	LyDo      string      `json:"ly_do"`
+	TuDong    bool        `json:"tu_dong"`
 	TienDo    float64     `json:"tien_do"`
 	Tong      int         `json:"tong"`
 	Xong      int         `json:"xong"`
@@ -242,6 +245,7 @@ func tienViet(n int64) string {
 // TinhToan tính cho một năm kế hoạch; nam = 0 là cộng mọi năm.
 func TinhToan(dl DuLieu, hom string, nam int64) *Tinh {
 	sapHan, lau := cauHinh(dl, "so_ngay_sap_han", 14), cauHinh(dl, "so_ngay_lau_cap_nhat", 14)
+	nguong := cauHinh(dl, khoaNguong, 10)
 	t := &Tinh{HomNay: hom, Nam: nam, DuAn: map[int64]*TinhDuAn{}, HangMuc: map[int64]*TinhHangMuc{},
 		ChuongTrinh: map[int64]*TinhNhom{}, Nguon: map[int64]*TinhNhom{}, Dot: map[int64]*TinhNhom{},
 		HopDong: map[int64]*TinhHopDong{}, DanhGia: map[string]int{}, DonDoc: []DonDoc{}, CanhBao: []CanhBao{}}
@@ -272,8 +276,9 @@ func TinhToan(dl DuLieu, hom string, nam int64) *Tinh {
 		daTheoID[id] = d
 		dsNam[d.I("nam")] = true
 		// Dự án năm trước chưa hoàn thành thì chuyển tiếp sang năm đang xem.
-		chuyenTiep := d.I("nam") < nam && d.S("danh_gia") != DGXong
-		t.DuAn[id] = &TinhDuAn{TrongNam: trong(d.I("nam")) || chuyenTiep, CanhBao: []CanhBao{}, GiaiDoan: []*GiaiDoan{}}
+		tu := d.S("danh_gia") == DGTuDong || d.S("danh_gia") == ""
+		chuyenTiep := d.I("nam") < nam && d.S("danh_gia") != DGXong && !(tu && daXongHet(hmTheo[id]))
+		t.DuAn[id] = &TinhDuAn{TuDong: tu, DanhGia: d.S("danh_gia"), TrongNam: trong(d.I("nam")) || chuyenTiep, CanhBao: []CanhBao{}, GiaiDoan: []*GiaiDoan{}}
 	}
 
 	// ---- Vốn ----
@@ -390,7 +395,7 @@ func TinhToan(dl DuLieu, hom string, nam int64) *Tinh {
 		x, hm := t.DuAn[id], hmTheo[id]
 		x.TienDo, x.Tong, x.Xong = tienDoNhom(hm)
 		x.DangO = dangO(hm)
-		dong := d.S("danh_gia") == DGXong || d.S("danh_gia") == DGDung2
+		dong := x.DanhGia == DGXong || x.DanhGia == DGDung2 || x.TuDong && x.Tong > 0 && x.Xong == x.Tong
 		for g := int64(1); g <= 3; g++ {
 			con := []Dong{}
 			for _, h := range hm {
@@ -494,6 +499,9 @@ func TinhToan(dl DuLieu, hom string, nam int64) *Tinh {
 		if x.CapNhat != "" {
 			x.SoNgayCu = soNgay(x.CapNhat, hom)
 		}
+		if x.TuDong {
+			x.DanhGia, x.LyDo = tuDanhGia(d, hm, x, t.HangMuc, hom, sapHan, nguong)
+		}
 		if !x.TrongNam {
 			continue
 		}
@@ -515,7 +523,7 @@ func TinhToan(dl DuLieu, hom string, nam int64) *Tinh {
 		if d.S("danh_gia") == DGDung && x.QuaHan > 0 {
 			bao("vang", "Đánh giá “Đúng tiến độ” nhưng có %d hạng mục quá hạn", x.QuaHan)
 		}
-		if d.S("danh_gia") == DGXong && x.TienDo < 100 && x.Tong > 0 {
+		if x.DanhGia == DGXong && x.TienDo < 100 && x.Tong > 0 {
 			bao("vang", "Đánh giá “Hoàn thành” nhưng còn %d hạng mục chưa xong", x.Tong-x.Xong)
 		}
 		if x.DuKienTre > 0 && !dong {
@@ -533,7 +541,7 @@ func TinhToan(dl DuLieu, hom string, nam int64) *Tinh {
 			}
 			g.SoDuAn++
 			g.TienDo += x.TienDo
-			if d.S("danh_gia") == DGXong {
+			if x.DanhGia == DGXong {
 				g.HoanThanh++
 			}
 			g.Von.cong(x.Nam)
@@ -545,7 +553,7 @@ func TinhToan(dl DuLieu, hom string, nam int64) *Tinh {
 			v.PhanBo = 0 // đã cộng đúng theo từng dòng phân bổ ở trên
 			g.Von.cong(v)
 		}
-		t.DanhGia[d.S("danh_gia")]++
+		t.DanhGia[x.DanhGia]++
 		t.QuaHan += x.QuaHan
 		t.SapHan += x.SapHan
 		t.Vuong += x.Vuong

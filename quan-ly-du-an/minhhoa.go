@@ -16,7 +16,7 @@ func (k *Kho) NapMinhHoa() error {
 	type da struct {
 		ma, ten      string
 		ct, loai, ng int
-		dg, pt       string
+		pt           string
 		bd           int
 		von, hd, tra int64 // triệu đồng
 		xong         int   // số hạng mục đầu đã xong
@@ -25,16 +25,16 @@ func (k *Kho) NapMinhHoa() error {
 		bdNamTruoc   bool
 	}
 	ds := []da{
-		{"DA-001", "Cáp quang khu vực Sông Lam đợt 1", 0, 0, 0, DGXong, "Nguyễn An", -230, 4200, 3950, 3800, 9, 0, "", false},
-		{"DA-002", "Cáp quang khu vực Đồi Thông đợt 1", 0, 1, 0, DGDung, "Nguyễn An", -110, 2750, 2600, 1500, 6, 60, "", false},
-		{"DA-003", "Cáp quang trục Bắc – Nam huyện Hoà Bình Mới", 0, 0, 0, DGCham, "Trần Bình", -160, 6100, 5900, 1800, 6, 45, "Vướng mặt bằng 1,2 km đoạn qua chợ, chờ UBND xã chấp thuận hướng tuyến", false},
-		{"DA-004", "Hạ tầng viễn thông khu dân cư Hoa Sen", 1, 2, 1, DGNguy, "Lê Chi", -85, 1650, 1500, 0, 5, 30, "", false},
-		{"DA-005", "Hạ tầng viễn thông khu đô thị Bình Minh", 1, 0, 1, DGDung, "Lê Chi", -40, 1300, 240, 0, 2, 50, "", false},
-		{"DA-006", "Điện mặt trời áp mái 20 trạm đợt 1", 2, 2, 2, DGDung, "Phạm Dung", -100, 3400, 3300, 990, 5, 70, "", false},
-		{"DA-007", "Điện mặt trời áp mái 18 trạm đợt 2", 2, 2, 2, DGNguy, "Phạm Dung", -70, 3100, 0, 0, 3, 20, "Chưa chốt được danh sách trạm đủ điều kiện kết cấu mái", false},
-		{"DA-008", "Máy phát điện dự phòng cho trạm", 3, 3, 3, DGXong, "Hoàng Em", -170, 1500, 1480, 1480, 5, 0, "", false},
-		{"DA-009", "Bình ắc quy và nguồn điện đợt 1", 3, 3, 3, DGDung, "Hoàng Em", -50, 2300, 2250, 675, 2, 40, "", false},
-		{"DA-010", "Thay trụ anten phòng chống thiên tai", 4, 0, 4, DGChuaR, "Trần Bình", -120, 2000, 1900, 570, 5, 0, "", false},
+		{"DA-001", "Cáp quang khu vực Sông Lam đợt 1", 0, 0, 0, "Nguyễn An", -230, 4200, 3950, 3800, 9, 0, "", false},
+		{"DA-002", "Cáp quang khu vực Đồi Thông đợt 1", 0, 1, 0, "Nguyễn An", -110, 2750, 2600, 1500, 6, 60, "", false},
+		{"DA-003", "Cáp quang trục Bắc – Nam huyện Hoà Bình Mới", 0, 0, 0, "Trần Bình", -160, 6100, 5900, 1800, 6, 45, "Vướng mặt bằng 1,2 km đoạn qua chợ, chờ UBND xã chấp thuận hướng tuyến", false},
+		{"DA-004", "Hạ tầng viễn thông khu dân cư Hoa Sen", 1, 2, 1, "Lê Chi", -85, 1650, 1500, 0, 5, 30, "", false},
+		{"DA-005", "Hạ tầng viễn thông khu đô thị Bình Minh", 1, 0, 1, "Lê Chi", -40, 1300, 240, 0, 2, 50, "", false},
+		{"DA-006", "Điện mặt trời áp mái 20 trạm đợt 1", 2, 2, 2, "Phạm Dung", -100, 3400, 3300, 990, 5, 70, "", false},
+		{"DA-007", "Điện mặt trời áp mái 18 trạm đợt 2", 2, 2, 2, "Phạm Dung", -70, 3100, 0, 0, 3, 20, "Chưa chốt được danh sách trạm đủ điều kiện kết cấu mái", false},
+		{"DA-008", "Máy phát điện dự phòng cho trạm", 3, 3, 3, "Hoàng Em", -170, 1500, 1480, 1480, 5, 0, "", false},
+		{"DA-009", "Bình ắc quy và nguồn điện đợt 1", 3, 3, 3, "Hoàng Em", -50, 2300, 2250, 675, 2, 40, "", false},
+		{"DA-010", "Thay trụ anten phòng chống thiên tai", 4, 0, 4, "Trần Bình", -120, 2000, 1900, 570, 5, 0, "", false},
 	}
 	return k.Ghi(Ai{Ten: "Số liệu minh hoạ"}, "minh-hoa", func(p *phien) error {
 		var loi error
@@ -71,7 +71,7 @@ func (k *Kho) NapMinhHoa() error {
 				return loi
 			}
 			r, err := p.taoDuAn(Dong{"ma": a.ma, "ten": a.ten, "ten_day_du": "Đầu tư " + a.ten + fmt.Sprintf(" năm %d (minh hoạ)", nam), "chuong_trinh_id": ct[a.ct],
-				"loai_id": loai[a.loai]["id"], "nam": nam, "danh_gia": a.dg, "phu_trach": a.pt, "ngay_bat_dau": d(a.bd), "tmdt": a.von * 105 / 100 * 1e6})
+				"loai_id": loai[a.loai]["id"], "nam": nam, "phu_trach": a.pt, "ngay_bat_dau": d(a.bd), "tmdt": a.von * 105 / 100 * 1e6})
 			if err != nil {
 				return err
 			}
