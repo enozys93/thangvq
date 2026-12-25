@@ -14,9 +14,11 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 )
@@ -33,10 +35,15 @@ type May struct {
 	nho     map[int64][]byte // /api/all đã nén theo năm, dùng lại khi chưa ai sửa
 	nhoRev  int64
 	nhoNgay string
+
+	capNhat     chan *banMoi // có bản mới đã kiểm xong, chờ thay
+	dangCapNhat atomic.Bool
+	loiCapNhat  atomic.Value // string: lý do lần cập nhật trước không thành
 }
 
 func TaoMay(k *Kho, bv *BaoVe, cong string) *May {
-	m := &May{kho: k, bv: bv, phat: TaoPhat(), cong: cong}
+	m := &May{kho: k, bv: bv, phat: TaoPhat(), cong: cong, capNhat: make(chan *banMoi, 1)}
+	m.loiCapNhat.Store("")
 	k.KhiDoi = m.phat.CoMoi
 	return m
 }
@@ -238,14 +245,21 @@ func (m *May) Duong() http.Handler {
 	x.HandleFunc("GET /api/may-chu", func(w http.ResponseWriter, r *http.Request) {
 		sl := []map[string]any{}
 		ds, _ := filepath.Glob(filepath.Join(m.kho.thuMucSaoLuu(), "*.db"))
-		for i := len(ds) - 1; i >= 0; i-- {
-			if s, err := os.Stat(ds[i]); err == nil {
-				sl = append(sl, map[string]any{"ten": filepath.Base(ds[i]), "kb": s.Size() / 1024})
+		tt := []os.FileInfo{}
+		for _, d := range ds {
+			if s, err := os.Stat(d); err == nil {
+				tt = append(tt, s)
 			}
 		}
+		sort.SliceStable(tt, func(i, j int) bool { return tt[i].ModTime().After(tt[j].ModTime()) }) // mới nhất trước
+		for _, s := range tt {
+			sl = append(sl, map[string]any{"ten": s.Name(), "kb": s.Size() / 1024})
+		}
 		tep, _ := filepath.Abs(m.kho.tep)
-		traJSON(w, 200, map[string]any{"dia_chi": diaChiMay(m.bv, m.cong), "tep": tep, "sao_luu": sl, "phien_ban": phienBan})
+		traJSON(w, 200, map[string]any{"dia_chi": diaChiMay(m.bv, m.cong), "tep": tep, "sao_luu": sl, "phien_ban": phienBan,
+			"tai_cho": taiCho(r), "loi_cap_nhat": m.loiCapNhat.Load()})
 	})
+	x.HandleFunc("POST /api/cap-nhat", m.duongCapNhat)
 	taiVe := func(w http.ResponseWriter, ten, kieu string) {
 		w.Header().Set("Content-Type", kieu)
 		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": ten}))

@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-var phienBan = "1.1"
+var phienBan = "1.2"
 
 func main() {
 	exe, _ := os.Executable()
@@ -31,10 +31,15 @@ func main() {
 	host := flag.String("host", "", "tên miền nội bộ được dùng để mở chương trình, cách nhau dấu phẩy")
 	minhHoa := flag.Bool("minh-hoa", false, "nạp số liệu minh hoạ vào tệp dữ liệu mới")
 	khongMo := flag.Bool("khong-mo", false, "không tự mở trình duyệt")
+	inBan := flag.Bool("phien-ban", false, "in phiên bản rồi thoát")
 	flag.Parse()
+	if *inBan {
+		fmt.Println(phienBan)
+		return
+	}
 	if err := chay(*tep, *cong, *mang, *host, *minhHoa, *khongMo); err != nil {
 		fmt.Println("\nKHÔNG CHẠY ĐƯỢC:", err)
-		if runtime.GOOS == "windows" {
+		if runtime.GOOS == "windows" && os.Getenv(bienDangCapNhat) == "" {
 			fmt.Println("\nBấm Enter để đóng.")
 			fmt.Scanln()
 		}
@@ -82,6 +87,11 @@ func chay(tep string, cong int, mang, host string, minhHoa, khongMo bool) error 
 		}
 	}()
 	m := TaoMay(k, bv, so)
+	m.loiCapNhat.Store(os.Getenv(bienLoiCapNhat))
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
 	s := m.MayChu("")
 
 	fmt.Println("==============================================================")
@@ -107,21 +117,21 @@ func chay(tep string, cong int, mang, host string, minhHoa, khongMo bool) error 
 			return nil
 		}
 		return err
+	case bm := <-m.capNhat:
+		m.phat.gui("event: cap-nhat\ndata: " + bm.phieu.PhienBan + "\n\n")
+		time.Sleep(time.Second) // để trình duyệt nhận xong câu trả lời
+		s.Close()
+		if err := k.DongHan(); err != nil {
+			return err
+		}
+		return thayBan(exe, tep, so, thamSoMoLai(os.Args[1:]), bm)
 	case <-dung.Done():
 		fmt.Println("Đang dừng...")
 		return s.Close()
 	}
 }
 
-func dangChay(cong string) bool {
-	c := http.Client{Timeout: 3 * time.Second}
-	r, err := c.Get("http://localhost:" + cong + "/api/may-chu")
-	if err != nil {
-		return false
-	}
-	r.Body.Close()
-	return r.StatusCode == 200
-}
+func dangChay(cong string) bool { return banDangChay(cong) != "" }
 
 func moTrinhDuyet(u string) {
 	switch runtime.GOOS {

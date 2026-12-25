@@ -78,7 +78,9 @@ function caiDat() {
   goi('GET', '/api/may-chu').then(j => mc.replaceChildren(
     h('p', null, 'Gửi địa chỉ này cho các máy khác trong mạng:'), h('div', { class: 'hang', style: { margin: '6px 0 12px' } }, (j.dia_chi.length ? j.dia_chi : [location.origin]).map(u => h('button', { class: 'nut', title: 'Bấm để chép', onclick: () => chep(u) }, h('b', null, u)))),
     h('p', null, h('span', { class: 'mo' }, 'Tệp dữ liệu: '), j.tep), h('p', { class: 'mo' }, j.sao_luu.length ? `Tự sao lưu mỗi ngày vào thư mục sao-luu, giữ 30 bản. Mới nhất: ${j.sao_luu[0].ten} (${so(j.sao_luu[0].kb)} KB).` : 'Chưa có bản sao lưu nào.'),
-    h('div', { class: 'hang', style: { marginTop: '10px' } }, h('a', { class: 'nut', href: '/api/sao-luu' }, 'Tải bản sao dữ liệu'), h('a', { class: 'nut', href: '/api/xuat.xlsx?nam=0' }, 'Xuất tất cả ra Excel'), h('button', { class: 'nut', onclick: napExcel }, 'Nạp Excel'), h('span', { class: 'mo nho' }, 'Phiên bản ' + j.phien_ban)))).catch(baoLoi);
+    h('div', { class: 'hang', style: { marginTop: '10px' } }, h('a', { class: 'nut', href: '/api/sao-luu' }, 'Tải bản sao dữ liệu'), h('a', { class: 'nut', href: '/api/xuat.xlsx?nam=0' }, 'Xuất tất cả ra Excel'), h('button', { class: 'nut', onclick: napExcel }, 'Nạp Excel')),
+    h('div', { class: 'hang', style: { marginTop: '14px' } }, h('b', null, 'Phiên bản ' + j.phien_ban), j.tai_cho ? h('button', { class: 'nut', onclick: capNhatBan }, 'Cập nhật chương trình') : h('span', { class: 'mo' }, 'Cập nhật chương trình: mở trang này trên máy chủ bằng địa chỉ http://localhost' + (location.port ? ':' + location.port : ''))),
+    j.loi_cap_nhat && h('p', { class: 'loi' }, 'Lần cập nhật vừa rồi chưa thành, đang dùng lại bản cũ: ' + j.loi_cap_nhat))).catch(baoLoi);
   const giaoDien = localStorage.qldaMau || '';
   return [h('div', { class: 'hang' }, h('h1', null, 'Cài đặt'), h('span', { class: 'day' }), h('select', { 'aria-label': 'Nền sáng hoặc tối', onchange: e => { localStorage.qldaMau = e.target.value; datMau(); } }, [['', 'Nền theo máy'], ['light', 'Nền sáng'], ['dark', 'Nền tối']].map(([k, t]) => h('option', { value: k, selected: giaoDien === k }, t)))),
     h('div', { class: 'luoi' }, the('Máy chủ và sao lưu', null, mc),
@@ -86,6 +88,34 @@ function caiDat() {
       h('div', { class: 'luoi hai', style: { margin: 0 } }, the('Chương trình đầu tư', h('button', { class: 'nut be', onclick: () => moForm('chuong_trinh', { ma: 'CT' + (S.bang.chuong_trinh.length + 1), thu_tu: S.bang.chuong_trinh.length + 1 }) }, 'Thêm'), bang('chuong_trinh', ['ma', 'ten', 'thu_tu'])), the('Nguồn vốn', h('button', { class: 'nut be', onclick: () => moForm('nguon_von', { thu_tu: S.bang.nguon_von.length + 1 }) }, 'Thêm'), bang('nguon_von', ['ten', 'thu_tu']))),
       the('Loại dự án và mẫu hạng mục', h('button', { class: 'nut be', onclick: () => moForm('loai_du_an') }, 'Thêm loại'), h('p', { class: 'mo' }, 'Khi thêm dự án, chương trình tạo các hạng mục dưới đây và tính hạn = ngày bắt đầu + số ngày. Sửa mẫu không ảnh hưởng dự án đã có.'),
         S.bang.loai_du_an.map(l => h('details', { style: { marginTop: '8px' }, open: S.mo.has('l' + l.id), ontoggle: e => { e.target.open ? S.mo.add('l' + l.id) : S.mo.delete('l' + l.id); } }, h('summary', { class: 'dam' }, l.ten), h('table', null, h('thead', null, h('tr', null, ['Mã con', 'Tên', 'Cấp', 'Xong ở ngày thứ', 'Căn cứ', ''].map(x => h('th', null, x)))), h('tbody', null, S.bang.mau_hang_muc.filter(x => x.loai_id === l.id).map(x => h('tr', { class: 'dong' }, ['ma_con', 'ten', 'cap', 'ngay_thu', 'ghi_chu'].map(c => o('mau_hang_muc', x, c)), xoa('mau_hang_muc', x, x.ten))))), h('div', { class: 'hang', style: { marginTop: '6px' } }, h('button', { class: 'nut be', onclick: () => moForm('mau_hang_muc', { loai_id: l.id }, { an: ['loai_id'] }) }, 'Thêm hạng mục mẫu'), h('button', { class: 'nut be', onclick: () => moForm('loai_du_an', l) }, 'Đổi tên, xoá loại'))))))];
+}
+
+// ---------- Cập nhật chương trình: chỉ trên máy chủ, tệp phải có chữ ký
+let dangCapNhat = false;
+function capNhatBan() {
+  const chon = h('input', { type: 'file', accept: '.zip' });
+  chon.onchange = async () => {
+    const f = chon.files[0];
+    if (!f) return;
+    nhac('Đang kiểm tra tệp…');
+    try {
+      const k = await goi('POST', '/api/cap-nhat', f, true);
+      const than = [h('p', null, `Đang dùng bản ${k.dang_dung}. Tệp này là bản `, h('b', null, k.phien_ban), ', chữ ký đúng.'),
+        k.noi_dung && h('ul', null, k.noi_dung.split('\n').filter(Boolean).map(x => h('li', null, x))),
+        h('p', { class: 'mo' }, 'Mọi máy sẽ mất kết nối khoảng nửa phút rồi tự vào lại. Báo đồng nghiệp lưu ô đang sửa. Số liệu được sao lưu trước; bản mới không chạy được thì tự quay lại bản cũ.')];
+      if (!await hopThoai('Cập nhật chương trình', than, [['Để sau', false], ['Cập nhật ngay', true, 'chinh']])) return;
+      dangCapNhat = true;
+      await goi('POST', '/api/cap-nhat?ghi=1', f, true);
+      hopThoai('Đang cập nhật…', [h('p', null, 'Đừng đóng cửa sổ màu đen. Trang này tự tải lại khi xong.')], []);
+      for (let i = 0; i < 180; i++) {
+        await new Promise(x => setTimeout(x, 1000));
+        const j = await goi('GET', '/api/may-chu').catch(() => null);
+        if (j && (j.phien_ban === k.phien_ban || j.loi_cap_nhat)) return location.reload();
+      }
+      throw new Error('Chưa thấy chương trình chạy lại. Hãy xem cửa sổ màu đen trên máy chủ, hoặc bấm đúp qlda.exe.');
+    } catch (e) { dangCapNhat = false; document.querySelectorAll('dialog').forEach(d => d.remove()); baoLoi(e); }
+  };
+  chon.click();
 }
 
 // ---------- Nạp Excel: xem trước rồi mới ghi
@@ -113,7 +143,7 @@ async function napExcel() {
 // ---------- khởi động
 const datMau = () => { const m = localStorage.qldaMau; if (m) document.documentElement.dataset.theme = m; else delete document.documentElement.dataset.theme; };
 datMau();
-let nguon;
+let nguon, banDangMo;
 function nghe() {
   nguon?.close();
   nguon = new EventSource('/api/su-kien?ten=' + encodeURIComponent(S.ten));
@@ -121,7 +151,14 @@ function nghe() {
   let hen;
   nguon.addEventListener('moi', e => { noi(true); if (+e.data !== S.rev) { clearTimeout(hen); hen = setTimeout(() => taiLai().catch(() => {}), 120); } });
   nguon.addEventListener('nguoi', e => { S.nguoi = JSON.parse(e.data); dau.querySelector('.nguoi')?.replaceWith(veNguoi()); });
-  nguon.onerror = () => noi(false);
+  // Máy chủ vừa lên bản khác: tải lại trang để dùng giao diện mới, chờ nếu đang sửa dở.
+  nguon.addEventListener('ban', e => {
+    banDangMo ??= e.data;
+    const tai = () => { if (e.data === banDangMo || dangCapNhat) return; S.dangSua || document.querySelector('dialog[open]') ? setTimeout(tai, 2000) : location.reload(); };
+    tai();
+  });
+  nguon.addEventListener('cap-nhat', e => { if (!dangCapNhat) nhac('Chương trình đang lên bản ' + e.data + ', chờ khoảng nửa phút.'); });
+  nguon.onerror = () => { noi(false); if (nguon.readyState === 2) setTimeout(nghe, 5000); };
 }
 document.addEventListener('doi-ten', nghe);
 addEventListener('hashchange', () => { S.dangSua = null; ve(); });

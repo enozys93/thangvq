@@ -102,6 +102,19 @@ func MoKho(tep string) (*Kho, error) {
 
 func (k *Kho) Dong() error { return k.db.Close() }
 
+// DongHan chờ lần ghi đang dở xong, gộp nhật ký WAL vào tệp chính rồi mới đóng. Sau khi hàm
+// này trả về thì chép được tệp dữ liệu như một tệp thường.
+func (k *Kho) DongHan() error {
+	ctx, huy := context.WithTimeout(context.Background(), 30*time.Second)
+	defer huy()
+	c, err := k.db.Conn(ctx) // kho chỉ có một kết nối: có được nó nghĩa là không ai đang ghi
+	if err != nil {
+		return err
+	}
+	_, err = c.ExecContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE)")
+	return errors.Join(err, k.db.Close(), c.Close())
+}
+
 func (k *Kho) taoLuocDo() error {
 	var ok string
 	if err := k.db.QueryRow("PRAGMA quick_check(1)").Scan(&ok); err != nil {

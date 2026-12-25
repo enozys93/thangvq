@@ -8,3 +8,5 @@ sao-luu/
 # Bản dựng
 /qlda
 *.exe
+# Khoá ký bản cập nhật
+*khoa-ky*

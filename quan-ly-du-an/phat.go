@@ -57,6 +57,7 @@ func (p *Phat) ServeHTTP(w http.ResponseWriter, r *http.Request, rev int64, ten 
 	c := make(chan string, 16)
 	p.mu.Lock()
 	p.nghe[c] = ten
+	c <- "event: ban\ndata: " + phienBan + "\n\n" // khác bản đang mở thì trình duyệt tải lại trang
 	p.mu.Unlock()
 	defer func() {
 		p.mu.Lock()

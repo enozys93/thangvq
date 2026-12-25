@@ -72,7 +72,21 @@ Chương trình chỉ nhận kết nối từ địa chỉ nội bộ (10.x, 172
 
 ## Lên bản mới
 
-Dừng chương trình, chép `qlda.exe` mới đè lên tệp cũ, chạy lại. **Không chép đè thư mục `du-lieu`.** Tệp dữ liệu tự nâng cấp, bản trước khi nâng cấp nằm trong `du-lieu\sao-luu`.
+Từ bản 1.2: trên máy đang chạy chương trình, mở `http://localhost:8080`, vào **Cài đặt → Cập nhật chương trình** và chọn tệp zip cập nhật. Chương trình kiểm chữ ký, chạy thử, sao lưu số liệu, thay `qlda.exe`, mở lại; các máy khác tự tải lại trang. Bản mới không chạy được thì tự khôi phục bản cũ cùng số liệu. Bản ngay trước được giữ ở `qlda-cu.exe`.
+
+Máy khác trong mạng không cập nhật được, và tệp không có chữ ký đúng bị từ chối: chương trình không có đăng nhập nên đây là chỗ chặn phần mềm lạ.
+
+Từ bản cũ hơn, hoặc khi nút không dùng được: dừng chương trình, chép `qlda.exe` mới đè lên tệp cũ, chạy lại. **Không chép đè thư mục `du-lieu`.** Bản số liệu trước khi nâng cấp nằm trong `du-lieu\sao-luu`.
+
+### Phát hành bản mới
+
+Tăng `phienBan` trong `main.go`, dựng `qlda.exe` rồi ký:
+
+```
+go run ./dong-goi -khoa khoa-ky.txt -exe qlda.exe -phien-ban 1.3 -noi-dung "Có gì mới" -ra QLDA-cap-nhat-1.3.zip
+```
+
+Khoá ký không nằm trong kho mã này. Mất khoá thì tạo khoá mới bằng `-tao-khoa`, thay `khoaCongKhai` trong `capnhat.go` và chép tay một lần.
 
 ## Tham số
 
